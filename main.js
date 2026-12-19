@@ -954,6 +954,7 @@ let action = {
 let game = {
 	set mod(name) {
 		window.onkeydown = e => {
+			if (e.repeat) return;
 			// console.log(e.code);
 			game[name].down(e);
 			return false;
@@ -965,10 +966,8 @@ let game = {
 		};
 	},
 	pause: {
-		down(e) {
-		},
-		up(e) {
-		}
+		down(e) { },
+		up(e) { }
 	},
 	load: {
 		down(e) {
@@ -980,8 +979,7 @@ let game = {
 					break;
 			}
 		},
-		up(e) {
-		}
+		up(e) { }
 	},
 	over: {
 		down(e) {
@@ -993,132 +991,65 @@ let game = {
 					break;
 			}
 		},
-		up(e) {
-		}
+		up(e) { }
 	},
 	play: {
 		down(e) {
+			function keyx(name, x) {
+				let r = { left: 'right', right: 'left' };
+				if (key[r[name]].lock == 1) {
+					clearTimeout(key[r[name]].timeout);
+					clearInterval(key[r[name]].interval);
+				}
+				mino.movex(x);
+				key[name].lock = 1;
+				key[name].timeout = setTimeout(() => {
+					mino.movex(x);
+					key[name].timeout = null;
+					key[name].interval = setInterval(() => {
+						if (delay.move.interval.data == 0)
+							for (let i = 0; i < w; i++)	mino.movex(x);
+						mino.movex(x);
+					}, delay.move.interval.data);
+				}, delay.move.start.data);
+			}
 			switch (e.code) {
 				case key.spinleft.use:
-					if (key.spinleft.lock == 0) {
-						mino.spin(-1);
-						key.spinleft.lock = 1;
-					}
-					break;
 				case key.spinleft2.use:
-					if (key.spinleft2.lock == 0) {
-						mino.spin(-1);
-						key.spinleft2.lock = 1;
-					}
+					mino.spin(-1);
 					break;
 				case key.spinright.use:
-					if (key.spinright.lock == 0) {
-						mino.spin(1);
-						key.spinright.lock = 1;
-					}
-					break;
 				case key.spinright2.use:
-					if (key.spinright2.lock == 0) {
-						mino.spin(1);
-						key.spinright2.lock = 1;
-					}
+					mino.spin(1);
 					break;
 				case key.spinhalf.use:
-					if (key.spinhalf.lock == 0) {
-						mino.spin(2);
-						key.spinhalf.lock = 1;
-					}
-					break;
 				case key.spinhalf2.use:
-					if (key.spinhalf2.lock == 0) {
-						mino.spin(2);
-						key.spinhalf2.lock = 1;
-					}
+					mino.spin(2);
 					break;
 				case key.left.use:
-					if (key.left.lock == 0) {
-						mino.movex(-1);
-						key.left.lock = 1;
-						key.left.timeout = setTimeout(() => {
-							mino.movex(-1, () => {
-								if (key.left.timeout != null) {
-									clearTimeout(key.left.timeout);
-								}
-								if (key.left.interval != null) {
-									clearInterval(key.left.interval);
-								}
-							});
-							key.left.timeout = null;
-							key.left.interval = setInterval(() => {
-								mino.movex(-1, () => {
-									if (key.left.timeout != null) {
-										clearTimeout(key.left.timeout);
-									}
-									if (key.left.interval != null) {
-										clearInterval(key.left.interval);
-									}
-								});
-							}, delay.move.interval.data);
-						}, delay.move.start.data);
-					}
+					keyx('left', -1);
 					break;
 				case key.right.use:
-					if (key.right.lock == 0) {
-						mino.movex(1);
-						key.right.lock = 1;
-						key.right.timeout = setTimeout(() => {
-							mino.movex(1, () => {
-								if (key.right.timeout != null) {
-									clearTimeout(key.right.timeout);
-								}
-								if (key.right.interval != null) {
-									clearInterval(key.right.interval);
-								}
-							});
-							key.right.timeout = null;
-							key.right.interval = setInterval(() => {
-								mino.movex(1, () => {
-									if (key.right.timeout != null) {
-										clearTimeout(key.right.timeout);
-									}
-									if (key.right.interval != null) {
-										clearInterval(key.right.interval);
-									}
-								});
-							}, delay.move.interval.data);
-						}, delay.move.start.data);
-					}
+					keyx('right', 1);
 					break;
 				case key.soft.use:
-					if (key.soft.lock == 0) {
+					mino.movey(-1);
+					key.soft.timeout = setTimeout(() => {
 						mino.movey(-1);
-						key.soft.lock = 1;
-						key.soft.timeout = setTimeout(() => {
+						key.soft.timeout = null;
+						key.soft.interval = setInterval(() => {
+							if (delay.down.interval.data == 0)
+								for (let i = 0; i < h; i++)	mino.movey(-1);
 							mino.movey(-1);
-							key.soft.timeout = null;
-							key.soft.interval = setInterval(() => {
-								mino.movey(-1);
-							}, delay.down.interval.data);
-						}, delay.down.start.data);
-					}
+						}, delay.down.interval.data);
+					}, delay.down.start.data);
 					break;
 				case key.hard.use:
-					if (key.hard.lock == 0) {
-						mino.harddrop();
-						key.hard.lock = 1;
-					}
+					mino.harddrop();
 					break;
 				case key.hold.use:
-					if (key.hold.lock == 0) {
-						mino.hold();
-						key.hold.lock = 1;
-					}
-					break;
 				case key.hold2.use:
-					if (key.hold2.lock == 0) {
-						mino.hold();
-						key.hold2.lock = 1;
-					}
+					mino.hold();
 					break;
 				default:
 					break;
@@ -1126,59 +1057,19 @@ let game = {
 		},
 		up(e) {
 			switch (e.code) {
-				case key.spinleft.use:
-					key.spinleft.lock = 0;
-					break;
-				case key.spinleft2.use:
-					key.spinleft2.lock = 0;
-					break;
-				case key.spinright.use:
-					key.spinright.lock = 0;
-					break;
-				case key.spinright2.use:
-					key.spinright2.lock = 0;
-					break;
-				case key.spinhalf.use:
-					key.spinhalf.lock = 0;
-					break;
-				case key.spinhalf2.use:
-					key.spinhalf2.lock = 0;
-					break;
 				case key.left.use:
 					key.left.lock = 0;
-					if (key.left.timeout != null) {
-						clearTimeout(key.left.timeout);
-					}
-					if (key.left.interval != null) {
-						clearInterval(key.left.interval);
-					}
+					clearTimeout(key.left.timeout);
+					clearInterval(key.left.interval);
 					break;
 				case key.right.use:
 					key.right.lock = 0;
-					if (key.right.timeout != null) {
-						clearTimeout(key.right.timeout);
-					}
-					if (key.right.interval != null) {
-						clearInterval(key.right.interval);
-					}
+					clearTimeout(key.right.timeout);
+					clearInterval(key.right.interval);
 					break;
 				case key.soft.use:
-					key.soft.lock = 0;
-					if (key.soft.timeout != null) {
-						clearTimeout(key.soft.timeout);
-					}
-					if (key.soft.interval != null) {
-						clearInterval(key.soft.interval);
-					}
-					break;
-				case key.hard.use:
-					key.hard.lock = 0;
-					break;
-				case key.hold.use:
-					key.hold.lock = 0;
-					break;
-				case key.hold2.use:
-					key.hold2.lock = 0;
+					clearTimeout(key.soft.timeout);
+					clearInterval(key.soft.interval);
 					break;
 				default:
 					break;
@@ -1193,8 +1084,7 @@ let game = {
 			setCookie(keytmp.ckn, keytmp.obj.use);
 			game.mod = 'pause';
 		},
-		up(e) {
-		}
+		up(e) { }
 	}
 };
 
