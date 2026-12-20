@@ -773,29 +773,20 @@ let mino = (() => {
 			if (md.bonus == 1) spinaction = testspinclear();
 		}
 		show();
-		// testset();
 	}
-	function movex(x, cb = () => { }) {
+	function movex(x) {
 		clear();
 		_movex(x);
 		if (test()) spinaction = 0;
-		else {
-			_movex(-x);
-			cb();
-		}
+		else _movex(-x);
 		show();
-		// testset();
 	}
-	function movey(y, cb = () => { }) {
+	function movey(y) {
 		clear();
 		_movey(y);
 		if (test()) spinaction = 0;
-		else {
-			_movey(-y);
-			cb();
-		}
+		else _movey(-y);
 		show();
-		// testset();
 	}
 	function isfloor() {
 		let b = 0;
@@ -805,17 +796,9 @@ let mino = (() => {
 		_movey(1);
 		return b;
 	}
-	function testset() {
-		if (isfloor()) set();
-	}
 	function harddrop() {
-		clear();
-		do {
-			_movey(-1);
-		} while (test());
-		_movey(1);
-		show();
-		testset();
+		for (let i = y + 5; i > 0; i--) movey(-1);
+		if (isfloor()) set();
 	}
 	function showmin(minarr, id) {
 		let md = minodata[id];
@@ -970,27 +953,11 @@ let game = {
 		up(e) { }
 	},
 	load: {
-		down(e) {
-			switch (e.code) {
-				case key.newgame.use:
-					action.play();
-					break;
-				default:
-					break;
-			}
-		},
+		down(e) { if (e.code == key.newgame.use) action.play(); },
 		up(e) { }
 	},
 	over: {
-		down(e) {
-			switch (e.code) {
-				case key.newgame.use:
-					action.tomain();
-					break;
-				default:
-					break;
-			}
-		},
+		down(e) { if (e.code == key.newgame.use) action.tomain(); },
 		up(e) { }
 	},
 	play: {
@@ -1008,7 +975,7 @@ let game = {
 					key[name].timeout = null;
 					key[name].interval = setInterval(() => {
 						if (delay.move.interval.data == 0)
-							for (let i = 0; i < w; i++)	mino.movex(x);
+							for (let i = 0; i < w; i++) mino.movex(x);
 						mino.movex(x);
 					}, delay.move.interval.data);
 				}, delay.move.start.data);
@@ -1039,7 +1006,7 @@ let game = {
 						key.soft.timeout = null;
 						key.soft.interval = setInterval(() => {
 							if (delay.down.interval.data == 0)
-								for (let i = 0; i < h; i++)	mino.movey(-1);
+								for (let i = 0; i < h; i++) mino.movey(-1);
 							mino.movey(-1);
 						}, delay.down.interval.data);
 					}, delay.down.start.data);
