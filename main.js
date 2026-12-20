@@ -740,52 +740,54 @@ let mino = (() => {
 		show();
 		holduse = 0;
 	}
-	function _spin(r) {
-		rotate += r;
-		if (rotate >= 4) rotate -= 4;
-		if (rotate < 0) rotate += 4;
-	}
-	function _movex(_x) {
-		x += _x;
-	}
 	function _movey(_y) {
 		y += _y;
 	}
-	function spin(r) {
+	function test2(__x = 0, __y = 0, tr = rotate) {
+		let tx = x + __x;
+		let ty = y + __y;
 		let md = minodata[id];
-		let j = rotate;
-		clear();
-		_spin(r);
-		let k = rotate;
-		let s = srs[md.srs][j][k];
-		try {
-			for (let i = 0; i < 5; i++) {
-				x += s[i].x;
-				y += s[i].y;
-				if (test()) throw 'ok';
-				else {
-					x -= s[i].x;
-					y -= s[i].y;
+		for (let i = 0; i < 4; i++) {
+			for (let j = 0; j < 4; j++) {
+				let _x = tx + j - 2;
+				let _y = ty + i - 2 + md.ofs;
+				if (md.mr[tr][i][j] == 1) {
+					if (_x < 0 || _x >= w) return 0;
+					if (_y < 0 || _y >= hall) return 0;
+					let ba = boardarr[_y][_x];
+					if (ba.set == 1) return 0;
 				}
 			}
-			_spin(-r);
-		} catch (e) {
-			if (md.bonus == 1) spinaction = testspinclear();
+		}
+		x = tx;
+		y = ty;
+		rotate = tr;
+		return 1;
+	}
+	function spin(r) {
+		let md = minodata[id];
+		clear();
+		let j = rotate;
+		let k = j + r;
+		if (k < 0) k += 4;
+		if (k >= 4) k -= 4;
+		let s = srs[md.srs][j][k];
+		for (let i = 0; i < 5; i++) {
+			if (test2(s[i].x, s[i].y, k)) {
+				if (md.bonus == 1) spinaction = testspinclear();
+				break;
+			}
 		}
 		show();
 	}
 	function movex(x) {
 		clear();
-		_movex(x);
-		if (test()) spinaction = 0;
-		else _movex(-x);
+		if (test2(x, 0)) spinaction = 0;
 		show();
 	}
 	function movey(y) {
 		clear();
-		_movey(y);
-		if (test()) spinaction = 0;
-		else _movey(-y);
+		if (test2(0, y)) spinaction = 0;
 		show();
 	}
 	function isfloor() {
