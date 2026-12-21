@@ -593,62 +593,24 @@ let mino = (() => {
 		clearmino();
 		if (ghost.open) clearghost();
 	}
-	function showmino() {
+	function _showmino(tx, ty, c = color.mino[id]) {
 		let md = minodata[id];
 		for (let i = 0; i < 4; i++) {
 			for (let j = 0; j < 4; j++) {
-				let _x = x + j - 2;
-				let _y = y + i - 2 + md.ofs;
+				let _x = tx + j - 2;
+				let _y = ty + i - 2 + md.ofs;
 				if (md.mr[rotate][i][j] == 1) {
 					let ba = boardarr[_y][_x];
 					ba.id = id;
-					ba.color = color.mino[id];
+					ba.color = c;
 				}
 			}
 		}
 	}
-	function clearmino() {
-		let md = minodata[id];
-		for (let i = 0; i < 4; i++) {
-			for (let j = 0; j < 4; j++) {
-				let _x = x + j - 2;
-				let _y = y + i - 2 + md.ofs;
-				if (md.mr[rotate][i][j] == 1) {
-					let ba = boardarr[_y][_x];
-					ba.id = 0;
-					ba.color = 'none';
-				}
-			}
-		}
-	}
-	function showghost() {
-		let md = minodata[id];
-		for (let i = 0; i < 4; i++) {
-			for (let j = 0; j < 4; j++) {
-				let _x = x + j - 2;
-				let _y = gy + i - 2 + md.ofs;
-				if (md.mr[rotate][i][j] == 1) {
-					let ba = boardarr[_y][_x];
-					ba.id = id;
-					ba.color = `color-mix(in srgb, ${color.mino[id]}, transparent 50%)`;
-				}
-			}
-		}
-	}
-	function clearghost() {
-		let md = minodata[id];
-		for (let i = 0; i < 4; i++) {
-			for (let j = 0; j < 4; j++) {
-				let _x = x + j - 2;
-				let _y = gy + i - 2 + md.ofs;
-				if (md.mr[rotate][i][j] == 1) {
-					let ba = boardarr[_y][_x];
-					ba.id = 0;
-					ba.color = 'none';
-				}
-			}
-		}
-	}
+	function showmino() { _showmino(x, y, color.mino[id]); }
+	function clearmino() { _showmino(x, y, 'none'); }
+	function showghost() { _showmino(x, gy, `color-mix(in srgb, ${color.mino[id]}, transparent 50%)`); }
+	function clearghost() { _showmino(x, gy, 'none'); }
 	function findghost() {
 		for (gy = y; gy > -2; gy--) { if (!canmove(0, gy - y)) break; }
 		gy++;
