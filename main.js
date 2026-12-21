@@ -592,9 +592,6 @@ let mino = (() => {
 		clearmino();
 		if (ghost.open) clearghost();
 	}
-	function test() {
-		return testmino();
-	}
 	function showmino() {
 		let md = minodata[id];
 		for (let i = 0; i < 4; i++) {
@@ -622,22 +619,6 @@ let mino = (() => {
 				}
 			}
 		}
-	}
-	function testmino() {
-		let md = minodata[id];
-		for (let i = 0; i < 4; i++) {
-			for (let j = 0; j < 4; j++) {
-				let _x = x + j - 2;
-				let _y = y + i - 2 + md.ofs;
-				if (md.mr[rotate][i][j] == 1) {
-					if (_x < 0 || _x >= w) return 0;
-					if (_y < 0 || _y >= hall) return 0;
-					let ba = boardarr[_y][_x];
-					if (ba.set == 1) return 0;
-				}
-			}
-		}
-		return 1;
 	}
 	function showghost() {
 		let md = minodata[id];
@@ -713,9 +694,9 @@ let mino = (() => {
 			_testspinclear(0, 1));
 	}
 	function testgameover() {
-		if (!test()) {
+		if (!trymove()) {
 			y = 21;
-			if (!test()) action.over();
+			if (!trymove()) action.over();
 		}
 	}
 	function set() {
@@ -740,10 +721,7 @@ let mino = (() => {
 		show();
 		holduse = 0;
 	}
-	function _movey(_y) {
-		y += _y;
-	}
-	function test2(__x = 0, __y = 0, tr = rotate) {
+	function canmove(__x = 0, __y = 0, tr = rotate) {
 		let tx = x + __x;
 		let ty = y + __y;
 		let md = minodata[id];
@@ -752,17 +730,21 @@ let mino = (() => {
 				let _x = tx + j - 2;
 				let _y = ty + i - 2 + md.ofs;
 				if (md.mr[tr][i][j] == 1) {
-					if (_x < 0 || _x >= w) return 0;
-					if (_y < 0 || _y >= hall) return 0;
+					if (_x < 0 || _x >= w) return false;
+					if (_y < 0 || _y >= hall) return false;
 					let ba = boardarr[_y][_x];
-					if (ba.set == 1) return 0;
+					if (ba.set == 1) return false;
 				}
 			}
 		}
-		x = tx;
-		y = ty;
+		return true;
+	}
+	function trymove(__x = 0, __y = 0, tr = rotate) {
+		if (!canmove(__x, __y, tr)) return false;
+		x += __x;
+		y += __y;
 		rotate = tr;
-		return 1;
+		return true;
 	}
 	function spin(r) {
 		let md = minodata[id];
@@ -773,7 +755,7 @@ let mino = (() => {
 		if (k >= 4) k -= 4;
 		let s = srs[md.srs][j][k];
 		for (let i = 0; i < 5; i++) {
-			if (test2(s[i].x, s[i].y, k)) {
+			if (trymove(s[i].x, s[i].y, k)) {
 				if (md.bonus == 1) spinaction = testspinclear();
 				break;
 			}
@@ -782,25 +764,17 @@ let mino = (() => {
 	}
 	function movex(x) {
 		clear();
-		if (test2(x, 0)) spinaction = 0;
+		if (trymove(x, 0)) spinaction = 0;
 		show();
 	}
 	function movey(y) {
 		clear();
-		if (test2(0, y)) spinaction = 0;
+		if (trymove(0, y)) spinaction = 0;
 		show();
-	}
-	function isfloor() {
-		let b = 0;
-		_movey(-1);
-		if (test()) b = 0;
-		else b = 1;
-		_movey(1);
-		return b;
 	}
 	function harddrop() {
 		for (let i = y + 5; i > 0; i--) movey(-1);
-		if (isfloor()) set();
+		set();
 	}
 	function showmin(minarr, id) {
 		let md = minodata[id];
