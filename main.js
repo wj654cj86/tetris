@@ -549,7 +549,7 @@ let mino = (() => {
 		_hold = 0,
 		holduse = 0,
 		spinaction = 0,
-		id, rotate, x, y;
+		id, rotate, x, y, gy;
 	function reset() {
 		cnt = 1;
 		next = [0];
@@ -585,6 +585,7 @@ let mino = (() => {
 		}
 	}
 	function show() {
+		findghost();
 		if (ghost.open) showghost();
 		showmino();
 	}
@@ -625,7 +626,7 @@ let mino = (() => {
 		for (let i = 0; i < 4; i++) {
 			for (let j = 0; j < 4; j++) {
 				let _x = x + j - 2;
-				let _y = ofsyghost() + i - 2 + md.ofs;
+				let _y = gy + i - 2 + md.ofs;
 				if (md.mr[rotate][i][j] == 1) {
 					let ba = boardarr[_y][_x];
 					ba.id = id;
@@ -639,7 +640,7 @@ let mino = (() => {
 		for (let i = 0; i < 4; i++) {
 			for (let j = 0; j < 4; j++) {
 				let _x = x + j - 2;
-				let _y = ofsyghost() + i - 2 + md.ofs;
+				let _y = gy + i - 2 + md.ofs;
 				if (md.mr[rotate][i][j] == 1) {
 					let ba = boardarr[_y][_x];
 					ba.id = 0;
@@ -648,50 +649,16 @@ let mino = (() => {
 			}
 		}
 	}
-	function testghost(yy) {
-		let md = minodata[id];
-		for (let i = 0; i < 4; i++) {
-			for (let j = 0; j < 4; j++) {
-				let _x = x + j - 2;
-				let _y = yy + i - 2 + md.ofs;
-				if (md.mr[rotate][i][j] == 1) {
-					if (_x < 0 || _x >= w) return 0;
-					if (_y < 0 || _y >= hall) return 0;
-					let ba = boardarr[_y][_x];
-					if (ba.set == 1) return 0;
-				}
-			}
-		}
-		return 1;
-	}
-	function ofsyghost() {
-		for (let i = 1; i <= hall; i++) {
-			if (!testghost(y - i)) return y - i + 1;
-		}
-		return 0;
-	}
-	function _testspinclear(ofsx, ofsy) {
-		let md = minodata[id];
-		for (let i = 0; i < 4; i++) {
-			for (let j = 0; j < 4; j++) {
-				let _x = x + ofsx + j - 2;
-				let _y = y + ofsy + i - 2 + md.ofs;
-				if (md.mr[rotate][i][j] == 1) {
-					if (_x < 0 || _x >= w) return 1;
-					if (_y < 0 || _y >= hall) return 1;
-					let ba = boardarr[_y][_x];
-					if (ba.set == 1) return 1;
-				}
-			}
-		}
-		return 0;
+	function findghost() {
+		for (gy = y; gy > -2; gy--) { if (!canmove(0, gy - y)) break; }
+		gy++;
 	}
 	function testspinclear() {
 		return (
-			_testspinclear(-1, 0) &&
-			_testspinclear(1, 0) &&
-			_testspinclear(0, -1) &&
-			_testspinclear(0, 1));
+			!canmove(-1, 0) &&
+			!canmove(1, 0) &&
+			!canmove(0, -1) &&
+			!canmove(0, 1));
 	}
 	function testgameover() {
 		if (!trymove()) {
@@ -722,13 +689,11 @@ let mino = (() => {
 		holduse = 0;
 	}
 	function canmove(__x = 0, __y = 0, tr = rotate) {
-		let tx = x + __x;
-		let ty = y + __y;
 		let md = minodata[id];
 		for (let i = 0; i < 4; i++) {
 			for (let j = 0; j < 4; j++) {
-				let _x = tx + j - 2;
-				let _y = ty + i - 2 + md.ofs;
+				let _x = x + __x + j - 2;
+				let _y = y + __y + i - 2 + md.ofs;
 				if (md.mr[tr][i][j] == 1) {
 					if (_x < 0 || _x >= w) return false;
 					if (_y < 0 || _y >= hall) return false;
@@ -747,8 +712,8 @@ let mino = (() => {
 		return true;
 	}
 	function spin(r) {
-		let md = minodata[id];
 		clear();
+		let md = minodata[id];
 		let j = rotate;
 		let k = j + r;
 		if (k < 0) k += 4;
@@ -773,7 +738,8 @@ let mino = (() => {
 		show();
 	}
 	function harddrop() {
-		for (let i = y + 5; i > 0; i--) movey(-1);
+		clear();
+		y = gy;
 		set();
 	}
 	function showmin(minarr, id) {
@@ -950,8 +916,7 @@ let game = {
 					mino.movex(x);
 					key[name].timeout = null;
 					key[name].interval = setInterval(() => {
-						if (delay.move.interval.data == 0)
-							for (let i = 0; i < w; i++) mino.movex(x);
+						if (delay.move.interval.data == 0) for (let i = 0; i < w; i++) { mino.movex(x); }
 						mino.movex(x);
 					}, delay.move.interval.data);
 				}, delay.move.start.data);
@@ -981,8 +946,7 @@ let game = {
 						mino.movey(-1);
 						key.soft.timeout = null;
 						key.soft.interval = setInterval(() => {
-							if (delay.down.interval.data == 0)
-								for (let i = 0; i < h; i++) mino.movey(-1);
+							if (delay.down.interval.data == 0) for (let i = 0; i < h; i++) { mino.movey(-1); }
 							mino.movey(-1);
 						}, delay.down.interval.data);
 					}, delay.down.start.data);
