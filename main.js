@@ -363,7 +363,7 @@ function boardreset() {
 			boardarr[i][j].cnt = 0;
 			boardarr[i][j].id = 0;
 			boardarr[i][j].set = 0;
-			boardarr[i][j].color = 'none';
+			boardarr[i][j].clear();
 		}
 	}
 }
@@ -567,27 +567,14 @@ let mino = (() => {
 				let j = Math.floor(Math.random() * 7);
 				[arr[i], arr[j]] = [arr[j], arr[i]];
 			}
-			for (let i = 0; i < 7; i++) {
-				next.push(arr[i]);
-			}
+			for (let i = 0; i < 7; i++) { next.push(arr[i]); }
 			nextcnt++;
 		}
 		id = next[cnt++];
 		rotate = 0;
 		x = 5;
 		y = 20;
-		for (let i = 0; i < nextlen; i++) {
-			showmin(nextarr[i], next[cnt + i]);
-		}
-	}
-	function show() {
-		findghost();
-		if (ghost.open) showghost();
-		showmino();
-	}
-	function clear() {
-		clearmino();
-		if (ghost.open) clearghost();
+		for (let i = 0; i < nextlen; i++) { showmin(nextarr[i], next[cnt + i]); }
 	}
 	function showmin(minarr, id) {
 		let md = minodata[id];
@@ -599,14 +586,24 @@ let mino = (() => {
 				if (md.mr[0][i][j] == 1) {
 					ma.id = id;
 					ma.color = color.mino[id];
+					ma.active();
 				} else {
 					ma.id = 0;
-					ma.color = 'none';
+					ma.clear();
 				}
 			}
 		}
 	}
-	function _showmino(tx, ty, c) {
+	function show() {
+		findghost();
+		if (ghost.open) showmino(x, gy, 'ghost');
+		showmino(x, y, 'active');
+	}
+	function clear() {
+		showmino(x, y, 'clear');
+		if (ghost.open) showmino(x, gy, 'clear');
+	}
+	function showmino(tx, ty, activename) {
 		let md = minodata[id];
 		for (let i = 0; i < 4; i++) {
 			for (let j = 0; j < 4; j++) {
@@ -615,15 +612,12 @@ let mino = (() => {
 				if (md.mr[rotate][i][j] == 1) {
 					let ba = boardarr[_y][_x];
 					ba.id = id;
-					ba.color = c;
+					ba.color = color.mino[id];
+					ba[activename]();
 				}
 			}
 		}
 	}
-	function showmino() { _showmino(x, y, color.mino[id]); }
-	function clearmino() { _showmino(x, y, 'none'); }
-	function showghost() { _showmino(x, gy, `color-mix(in srgb, ${color.mino[id]}, transparent 50%)`); }
-	function clearghost() { _showmino(x, gy, 'none'); }
 	function findghost() {
 		for (gy = y; gy > -2; gy--) { if (!canmove(0, gy - y)) break; }
 		gy++;
@@ -643,7 +637,8 @@ let mino = (() => {
 				if (md.mr[rotate][i][j] == 1) {
 					let ba = boardarr[_y][_x];
 					ba.id = id;
-					ba.color = `color-mix(in srgb, ${color.mino[id]}, black 15%)`;
+					ba.color = color.mino[id];
+					ba.locked();
 					ba.cnt = cnt;
 					ba.set = 1;
 				}
@@ -759,13 +754,14 @@ let mino = (() => {
 					boardarr[i][j].id = boardarr[k][j].id;
 					boardarr[i][j].set = boardarr[k][j].set;
 					boardarr[i][j].color = boardarr[k][j].color;
+					boardarr[i][j][boardarr[i][j].set == 0 ? 'clear' : 'locked']();
 				}
 			} else {
 				for (let j = 0; j < w; j++) {
 					boardarr[i][j].cnt = 0;
 					boardarr[i][j].id = 0;
 					boardarr[i][j].set = 0;
-					boardarr[i][j].color = 'none';
+					boardarr[i][j].clear();
 				}
 			}
 		}
@@ -944,21 +940,36 @@ let game = {
 let createUseAndSetId = id => text2svg(`<use xlink:href="#${id}"/>`);
 
 function createBoard(board, w, h, xyfunc) {
-	let run = text2svg(`<g class="run"></g>`);
-	let bg = text2svg(`<g class="bg"></g>`);
-	board.append(bg, run);
+	let bd = text2svg(`<g class="board"></g>`);
+	board.append(bd);
 	let arr = [];
 	for (let i = 0; i < h; i++) {
+		let g = text2svg(`<g></g>`);
+		bd.append(g);
 		arr[i] = [];
 		for (let j = 0; j < w; j++) {
 			let [x, y] = xyfunc(i, j);
-			bg.append(text2svg(`<rect x="${x}" y="${y}" class="${((i + j) % 2) ? 'grey' : 'white'}"/>`));
 			let rect = text2svg(`<rect x="${x}" y="${y}"/>`);
-			run.append(rect);
+			g.append(rect);
 			arr[i][j] = {
 				cnt: 0, id: 0, set: 0,
-				get color() { return rect.style.fill; },
-				set color(c) { rect.style.fill = c; }
+				active() {
+					rect.classList.add('active');
+					rect.classList.remove('locked', 'ghost');
+				},
+				locked() {
+					rect.classList.add('locked');
+					rect.classList.remove('active', 'ghost');
+				},
+				ghost() {
+					rect.classList.add('ghost');
+					rect.classList.remove('active', 'locked');
+				},
+				clear() {
+					rect.classList.remove('active', 'locked', 'ghost');
+				},
+				get color() { return rect.style.getPropertyValue('--piece-color'); },
+				set color(c) { rect.style.setProperty('--piece-color', c); }
 			};
 		}
 	}

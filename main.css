@@ -46,22 +46,35 @@ body {
 	border-color: #aaa;
 }
 
-.run rect,
-.bg rect {
+.board g rect {
 	width: 1px;
 	height: 1px;
 }
 
-.run rect{
-	fill: none;
+.board g:nth-child(odd) rect:nth-child(odd),
+.board g:nth-child(even) rect:nth-child(even) {
+	--cell-bg: #fff;
 }
 
-.bg .white {
-	fill: #fff;
+.board g:nth-child(odd) rect:nth-child(even),
+.board g:nth-child(even) rect:nth-child(odd) {
+	--cell-bg: #eee;
 }
 
-.bg .grey {
-	fill: #eee;
+.board rect {
+	fill: var(--cell-bg);
+}
+
+.board rect.ghost {
+	fill: color-mix(in srgb, var(--piece-color) 45%, var(--cell-bg));
+}
+
+.board rect.locked {
+	fill: color-mix(in srgb, var(--piece-color) 80%, black);
+}
+
+.board rect.active {
+	fill: var(--piece-color);
 }
 
 #textboard {
