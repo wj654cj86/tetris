@@ -442,7 +442,7 @@ let sent = (() => {
 		combonum.opacity = 0;
 		combostr.opacity = 0;
 	}
-	function test(id, line, spinaction) {
+	function test(id, line, spinbonus) {
 		if (line > 0) {
 			let s = '',
 				_num = 0,
@@ -452,7 +452,7 @@ let sent = (() => {
 				_b2bstr = '',
 				ls = sentdata.line[line];
 
-			if (spinaction) {
+			if (spinbonus) {
 				_idstr = 'spin';
 				_id = id;
 				s += minodata[id].name + '-Spin ';
@@ -548,7 +548,7 @@ let mino = (() => {
 		nextcnt = 0,
 		_hold = 0,
 		holduse = 0,
-		spinaction = 0,
+		spinbonus = 0,
 		id, rotate, x, y, gy;
 	function reset() {
 		cnt = 1;
@@ -556,8 +556,9 @@ let mino = (() => {
 		nextcnt = 0;
 		_hold = 0;
 		holduse = 0;
-		spinaction = 0;
-		nextload();
+		spinbonus = 0;
+		for (let i = 0; i < nextlen; i++) { showmin(nextarr[i], 0); }
+		showmin(holdarr, 0);
 	}
 	function nextload() {
 		while (nextcnt * 7 - cnt < 14) {
@@ -579,11 +580,6 @@ let mino = (() => {
 			showmin(nextarr[i], next[cnt + i]);
 		}
 	}
-	function nextreset() {
-		for (let i = 0; i < nextlen; i++) {
-			showmin(nextarr[i], 0);
-		}
-	}
 	function show() {
 		findghost();
 		if (ghost.open) showghost();
@@ -593,7 +589,24 @@ let mino = (() => {
 		clearmino();
 		if (ghost.open) clearghost();
 	}
-	function _showmino(tx, ty, c = color.mino[id]) {
+	function showmin(minarr, id) {
+		let md = minodata[id];
+		for (let i = 0; i < 4; i++) {
+			for (let j = 0; j < 4; j++) {
+				let _x = j;
+				let _y = i;
+				let ma = minarr[_y][_x];
+				if (md.mr[0][i][j] == 1) {
+					ma.id = id;
+					ma.color = color.mino[id];
+				} else {
+					ma.id = 0;
+					ma.color = 'none';
+				}
+			}
+		}
+	}
+	function _showmino(tx, ty, c) {
 		let md = minodata[id];
 		for (let i = 0; i < 4; i++) {
 			for (let j = 0; j < 4; j++) {
@@ -614,13 +627,6 @@ let mino = (() => {
 	function findghost() {
 		for (gy = y; gy > -2; gy--) { if (!canmove(0, gy - y)) break; }
 		gy++;
-	}
-	function testspinclear() {
-		return (
-			!canmove(-1, 0) &&
-			!canmove(1, 0) &&
-			!canmove(0, -1) &&
-			!canmove(0, 1));
 	}
 	function testgameover() {
 		if (!trymove()) {
@@ -646,7 +652,7 @@ let mino = (() => {
 		clearline();
 		nextload();
 		testgameover();
-		spinaction = 0;
+		spinbonus = 0;
 		show();
 		holduse = 0;
 	}
@@ -683,7 +689,7 @@ let mino = (() => {
 		let s = srs[md.srs][j][k];
 		for (let i = 0; i < 5; i++) {
 			if (trymove(s[i].x, s[i].y, k)) {
-				if (md.bonus == 1) spinaction = testspinclear();
+				spinbonus = md.bonus && !canmove(-1, 0) && !canmove(1, 0) && !canmove(0, -1) && !canmove(0, 1);
 				break;
 			}
 		}
@@ -691,35 +697,18 @@ let mino = (() => {
 	}
 	function movex(x) {
 		clear();
-		if (trymove(x, 0)) spinaction = 0;
+		trymove(x, 0);
 		show();
 	}
 	function movey(y) {
 		clear();
-		if (trymove(0, y)) spinaction = 0;
+		trymove(0, y);
 		show();
 	}
 	function harddrop() {
 		clear();
 		y = gy;
 		set();
-	}
-	function showmin(minarr, id) {
-		let md = minodata[id];
-		for (let i = 0; i < 4; i++) {
-			for (let j = 0; j < 4; j++) {
-				let _x = j;
-				let _y = i;
-				let ma = minarr[_y][_x];
-				if (md.mr[0][i][j] == 1) {
-					ma.id = id;
-					ma.color = color.mino[id];
-				} else {
-					ma.id = 0;
-					ma.color = 'none';
-				}
-			}
-		}
 	}
 	function hold() {
 		if (holduse == 1) return;
@@ -740,9 +729,6 @@ let mino = (() => {
 			testgameover();
 			show();
 		}
-	}
-	function holdreset() {
-		showmin(holdarr, 0);
 	}
 	function clearline() {
 		let linecnt = 0;
@@ -783,13 +769,12 @@ let mino = (() => {
 				}
 			}
 		}
-		sent.test(id, linecnt, spinaction);
+		sent.test(id, linecnt, spinbonus);
 	}
 	return {
 		reset,
+		nextload,
 		show,
-		holdreset,
-		nextreset,
 		spin,
 		movex,
 		movey,
@@ -802,8 +787,8 @@ let action = {
 	play() {
 		mainboard.display = false;
 		mino.reset();
+		mino.nextload();
 		mino.show();
-		mino.holdreset();
 		time.start();
 		game.mod = 'play';
 	},
@@ -826,8 +811,7 @@ let action = {
 		game.mod = 'over';
 	},
 	tomain() {
-		mino.holdreset();
-		mino.nextreset();
+		mino.reset();
 		keyreset();
 		sent.reset();
 		time.reset();
