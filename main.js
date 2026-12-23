@@ -362,8 +362,6 @@ function boardreset() {
 		for (let j = 0; j < w; j++) {
 			boardarr[i][j].cnt = 0;
 			boardarr[i][j].id = 0;
-			boardarr[i][j].set = 0;
-			boardarr[i][j].clear();
 		}
 	}
 }
@@ -526,9 +524,7 @@ let sent = (() => {
 				combonum.opacity = 1;
 				combostr.opacity = 1;
 			}
-			interval = setInterval(() => {
-				clear();
-			}, 3000);
+			interval = setInterval(() => clear(), 3000);
 			combo++;
 		} else {
 			combo = 0;
@@ -585,12 +581,8 @@ let mino = (() => {
 				let ma = minarr[_y][_x];
 				if (md.mr[0][i][j] == 1) {
 					ma.id = id;
-					ma.color = color.mino[id];
-					ma.active();
-				} else {
-					ma.id = 0;
-					ma.clear();
-				}
+					ma.mod = 'active';
+				} else { ma.id = 0; }
 			}
 		}
 	}
@@ -612,8 +604,7 @@ let mino = (() => {
 				if (md.mr[rotate][i][j] == 1) {
 					let ba = boardarr[_y][_x];
 					ba.id = id;
-					ba.color = color.mino[id];
-					ba[activename]();
+					ba.mod = activename;
 				}
 			}
 		}
@@ -637,10 +628,8 @@ let mino = (() => {
 				if (md.mr[rotate][i][j] == 1) {
 					let ba = boardarr[_y][_x];
 					ba.id = id;
-					ba.color = color.mino[id];
-					ba.locked();
+					ba.mod = 'locked';
 					ba.cnt = cnt;
-					ba.set = 1;
 				}
 			}
 		}
@@ -661,7 +650,7 @@ let mino = (() => {
 					if (_x < 0 || _x >= w) return false;
 					if (_y < 0 || _y >= hall) return false;
 					let ba = boardarr[_y][_x];
-					if (ba.set == 1) return false;
+					if (ba.mod == 'locked') return false;
 				}
 			}
 		}
@@ -684,7 +673,7 @@ let mino = (() => {
 		let s = srs[md.srs][j][k];
 		for (let i = 0; i < 5; i++) {
 			if (trymove(s[i].x, s[i].y, k)) {
-				spinbonus = md.bonus && !canmove(-1, 0) && !canmove(1, 0) && !canmove(0, -1) && !canmove(0, 1);
+				spinbonus = md.bonus && !canmove(-1, 0);
 				break;
 			}
 		}
@@ -732,7 +721,7 @@ let mino = (() => {
 		for (let i = 0; i < hall; i++) {
 			lineclear[i] = 1;
 			for (let j = 0; j < w; j++) {
-				if (boardarr[i][j].set == 0) {
+				if (boardarr[i][j].mod != 'locked') {
 					lineclear[i] = 0;
 					break;
 				}
@@ -752,16 +741,12 @@ let mino = (() => {
 				for (let j = 0; j < w; j++) {
 					boardarr[i][j].cnt = boardarr[k][j].cnt;
 					boardarr[i][j].id = boardarr[k][j].id;
-					boardarr[i][j].set = boardarr[k][j].set;
-					boardarr[i][j].color = boardarr[k][j].color;
-					boardarr[i][j][boardarr[i][j].set == 0 ? 'clear' : 'locked']();
+					boardarr[i][j].mod = boardarr[k][j].mod;
 				}
 			} else {
 				for (let j = 0; j < w; j++) {
 					boardarr[i][j].cnt = 0;
 					boardarr[i][j].id = 0;
-					boardarr[i][j].set = 0;
-					boardarr[i][j].clear();
 				}
 			}
 		}
@@ -951,25 +936,39 @@ function createBoard(board, w, h, xyfunc) {
 			let [x, y] = xyfunc(i, j);
 			let rect = text2svg(`<rect x="${x}" y="${y}"/>`);
 			g.append(rect);
-			arr[i][j] = {
-				cnt: 0, id: 0, set: 0,
-				active() {
-					rect.classList.add('active');
-					rect.classList.remove('locked', 'ghost');
-				},
-				locked() {
-					rect.classList.add('locked');
-					rect.classList.remove('active', 'ghost');
-				},
-				ghost() {
-					rect.classList.add('ghost');
-					rect.classList.remove('active', 'locked');
-				},
-				clear() {
+			let id = 0, mod = 'none';
+			function applyMinoStyle() {
+				if (id == 0) {
+					mod = 'none';
 					rect.classList.remove('active', 'locked', 'ghost');
-				},
-				get color() { return rect.style.getPropertyValue('--piece-color'); },
-				set color(c) { rect.style.setProperty('--piece-color', c); }
+				} else {
+					switch (mod) {
+						case 'active':
+							rect.classList.add('active');
+							rect.classList.remove('locked', 'ghost');
+							break;
+						case 'locked':
+							rect.classList.add('locked');
+							rect.classList.remove('active', 'ghost');
+							break;
+						case 'ghost':
+							rect.classList.add('ghost');
+							rect.classList.remove('active', 'locked');
+							break;
+						default:
+							mod = 'none';
+							rect.classList.remove('active', 'locked', 'ghost');
+							break;
+					}
+					rect.style.setProperty('--piece-color', color.mino[id]);
+				}
+			}
+			arr[i][j] = {
+				cnt: 0,
+				get id() { return id; },
+				set id(_id) { id = _id; applyMinoStyle(); },
+				get mod() { return mod; },
+				set mod(_mod) { mod = _mod; applyMinoStyle(); }
 			};
 		}
 	}
