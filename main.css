@@ -90,6 +90,34 @@ body {
 	display: none;
 }
 
+#keyset .name {
+	transform: translate(0px, 22px);
+	fill: #222;
+	stroke: #222;
+	stroke-width: 1px;
+}
+
+#keyset .use {
+	transform: translate(130px, 22px);
+	fill: #fff;
+	stroke: #fff;
+	stroke-width: 1px;
+}
+
+#keyset .block {
+	x: 120px;
+	y: 8px;
+	rx: 5px;
+	ry: 5px;
+	width: 135px;
+	height: 25px;
+	fill: #444;
+}
+
+#keyset .block.selected {
+	fill: #066;
+}
+
 #otherboard {
 	display: none;
 }

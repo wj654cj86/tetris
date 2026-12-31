@@ -284,8 +284,6 @@ let sentdata = {
 
 let ghost = { open: 1 };
 
-let keytmp = { ckn: '', obj: null };
-
 function boardreset() {
 	for (let i = 0; i < hall; i++) {
 		for (let j = 0; j < w; j++) {
@@ -748,6 +746,7 @@ let key = (() => {
 		spinhalf: { name: 'Rotate Half', use: 'AltLeft' },
 		spinhalf2: { name: 'Rotate Half', use: 'KeyA' }
 	};
+	let tmp = null;
 	let delay = { das: 100, arr: 0, sdf: 0 };
 	let delayName = { das: 'Delayed Auto Shift(DAS)', arr: 'Auto Repeat Rate(ARR)', sdf: 'Soft Drop Factor(SDF)' };
 	let lastActionKeyTime = { left: 0, right: 0, down: 0 };
@@ -828,7 +827,7 @@ let key = (() => {
 		isRafActive = false;
 	}
 	return {
-		data, delay, delayName,
+		data, tmp, delay, delayName,
 		horizontalKeyDown, horizontalKeyUp,
 		softDropKeyDown, softDropKeyUp,
 		start, stop
@@ -914,10 +913,10 @@ let game = {
 	},
 	keyset: {
 		down(e) {
-			keytmp.obj.use = e.code;
-			keytmp.obj.color = '#444';
-			keytmp.obj.show = keytmp.obj.use;
-			setCookie(keytmp.ckn, keytmp.obj.use);
+			key.tmp.use = e.code;
+			key.tmp.selected = false;
+			key.tmp.show = key.tmp.use;
+			setCookie(key.tmp.ckn, key.tmp.use);
 			game.mod = 'pause';
 		},
 		up(e) { }
@@ -1077,7 +1076,7 @@ otherbtn.onclick = () => {
 overok.onclick = () => action.tomain();
 
 keysetok.onclick = () => {
-	Object.entries(key).forEach(([, k]) => k.color = '#444');
+	if (key.tmp) key.tmp.selected = false;
 	keysetboard.display = false;
 	game.mod = 'load';
 };
@@ -1090,25 +1089,24 @@ otherok.onclick = () => {
 Object.entries(key.data).forEach(([n, k], i) => {
 	let g = text2svg(`<g transform="translate(13,${i * 38 + 10})"></g>`);
 	keyset.append(g);
-	let text = text2svg(`<text y="22" fill="#222" stroke="#222" stroke-width="1">${k.name}</text>`);
+	let text = text2svg(`<text class="name">${k.name}</text>`);
 	g.append(text);
-	let rect = text2svg(`<rect x="120" y="8" rx="5" ry="5" width="135" height="25" fill="#444"/>`);
+	let rect = text2svg(`<rect class="block"/>`);
 	g.append(rect);
-	Object.defineProperty(k, 'color', { set: c => rect.setAttribute('fill', c) });
+	Object.defineProperty(k, 'selected', { set: b => rect.classList.toggle('selected', b) });
 
-	let ckn = 'key_' + n;
-	let ck = getCookie(ckn);
+	k.ckn = 'key_' + n;
+	let ck = getCookie(k.ckn);
 	if (ck == '') ck = k.use;
 	k.use = ck;
-	let show = text2svg(`<text x="130" y="22" fill="#fff" stroke="#fff" stroke-width="1">${k.use}</text>`);
+	let show = text2svg(`<text class="use">${k.use}</text>`);
 	g.append(show);
 	Object.defineProperty(k, 'show', { set: kk => show.innerHTML = kk });
 
 	g.onclick = () => {
-		Object.entries(key.data).forEach(([, k]) => k.color = '#444');
-		k.color = '#066';
-		keytmp.ckn = ckn;
-		keytmp.obj = k;
+		if (key.tmp) key.tmp.selected = false;
+		k.selected = true;
+		key.tmp = k;
 		game.mod = 'keyset';
 	};
 });
