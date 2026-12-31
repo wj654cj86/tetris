@@ -282,80 +282,9 @@ let sentdata = {
 	combo: [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5]
 };
 
-let delay = {
-	move: { start: { data: 100 }, interval: { data: 35 } },
-	down: { start: { data: 30 }, interval: { data: 10 } }
-};
-let delayname = {
-	move: 'Move',
-	down: 'Down',
-	start: 'second',
-	interval: 'delay'
-};
 let ghost = { open: 1 };
-let key = {
-	newgame: {
-		name: 'Determine', use: 'Enter',
-		lock: 0, timeout: null, interval: null
-	},
-	left: {
-		name: 'Move left', use: 'ArrowLeft',
-		lock: 0, timeout: null, interval: null
-	},
-	right: {
-		name: 'Move right', use: 'ArrowRight',
-		lock: 0, timeout: null, interval: null
-	},
-	soft: {
-		name: 'Soft down', use: 'ArrowDown',
-		lock: 0, timeout: null, interval: null
-	},
-	hard: {
-		name: 'Hard down', use: 'Space',
-		lock: 0, timeout: null, interval: null
-	},
-	hold: {
-		name: 'Hold', use: 'ShiftLeft',
-		lock: 0, timeout: null, interval: null
-	},
-	hold2: {
-		name: 'Hold', use: 'KeyC',
-		lock: 0, timeout: null, interval: null
-	},
-	spinleft: {
-		name: 'Spin left', use: 'ControlLeft',
-		lock: 0, timeout: null, interval: null
-	},
-	spinleft2: {
-		name: 'Spin left', use: 'KeyZ',
-		lock: 0, timeout: null, interval: null
-	},
-	spinright: {
-		name: 'Spin right', use: 'ArrowUp',
-		lock: 0, timeout: null, interval: null
-	},
-	spinright2: {
-		name: 'Spin right', use: 'KeyX',
-		lock: 0, timeout: null, interval: null
-	},
-	spinhalf: {
-		name: 'Spin half', use: 'AltLeft',
-		lock: 0, timeout: null, interval: null
-	},
-	spinhalf2: {
-		name: 'Spin half', use: 'KeyS',
-		lock: 0, timeout: null, interval: null
-	}
-};
-let keytmp = { ckn: '', obj: null };
 
-function keyreset() {
-	Object.entries(key).forEach(([, k]) => {
-		k.lock = 0;
-		if (k.timeout != null) clearTimeout(k.timeout);
-		if (k.interval != null) clearInterval(k.interval);
-	});
-}
+let keytmp = { ckn: '', obj: null };
 
 function boardreset() {
 	for (let i = 0; i < hall; i++) {
@@ -771,11 +700,12 @@ let action = {
 		mino.nextload();
 		mino.show();
 		time.start();
+		key.start();
 		game.mod = 'play';
 	},
 	over() {
 		game.mod = 'pause';
-		keyreset();
+		key.stop();
 		gameover.opacity = 1;
 		timeup.opacity = 0;
 		overboard.display = true;
@@ -784,7 +714,7 @@ let action = {
 	},
 	timeup() {
 		game.mod = 'pause';
-		keyreset();
+		key.stop();
 		gameover.opacity = 0;
 		timeup.opacity = 1;
 		overboard.display = true;
@@ -793,7 +723,6 @@ let action = {
 	},
 	tomain() {
 		mino.reset();
-		keyreset();
 		sent.reset();
 		time.reset();
 		boardreset();
@@ -802,6 +731,109 @@ let action = {
 		game.mod = 'load';
 	}
 };
+
+let key = (() => {
+	let data = {
+		newgame: { name: 'Determine', use: 'Enter' },
+		left: { name: 'Move Left', use: 'ArrowLeft' },
+		right: { name: 'Move Right', use: 'ArrowRight' },
+		soft: { name: 'Soft Drop', use: 'ArrowDown' },
+		hard: { name: 'Hard Drop', use: 'Space' },
+		hold: { name: 'Hold', use: 'ShiftLeft' },
+		hold2: { name: 'Hold', use: 'KeyC' },
+		spinleft: { name: 'Rotate Left', use: 'ControlLeft' },
+		spinleft2: { name: 'Rotate Left', use: 'KeyZ' },
+		spinright: { name: 'Rotate Right', use: 'ArrowUp' },
+		spinright2: { name: 'Rotate Right', use: 'KeyX' },
+		spinhalf: { name: 'Rotate Half', use: 'AltLeft' },
+		spinhalf2: { name: 'Rotate Half', use: 'KeyA' }
+	};
+	let delay = { das: 100, arr: 0, sdf: 0 };
+	let delayName = { das: 'Delayed Auto Shift(DAS)', arr: 'Auto Repeat Rate(ARR)', sdf: 'Soft Drop Factor(SDF)' };
+	let lastActionKeyTime = { left: 0, right: 0, down: 0 };
+	let dasPass = { left: false, right: false };
+	let horizontalKey = new Set();
+	let r = { left: 'right', right: 'left' };
+	let o = { left: -1, right: 1 };
+	let rafId = null;
+	let isRafActive = false;
+	let softDropHeld = false;
+	function horizontalDasArrMove(keyName, now) {
+		if (!dasPass[keyName] && lastActionKeyTime[keyName] + delay.das <= now) {
+			mino.movex(o[keyName]);
+			lastActionKeyTime[keyName] += delay.das;
+			dasPass[keyName] = true;
+		}
+		if (dasPass[keyName]) {
+			if (delay.arr == 0) {
+				for (let i = 0; i < w; i++) { mino.movex(o[keyName]); }
+			} else {
+				while (lastActionKeyTime[keyName] + delay.arr <= now) {
+					mino.movex(o[keyName]);
+					lastActionKeyTime[keyName] += delay.arr;
+				}
+			}
+		}
+	}
+	function horizontalKeyDown(keyName) {
+		let now = lastActionKeyTime[keyName] = performance.now();
+		if (horizontalKey.has(r[keyName])) horizontalDasArrMove(r[keyName], now);
+		horizontalKey.add(keyName);
+		dasPass[keyName] = false;
+		mino.movex(o[keyName]);
+	}
+	function horizontalKeyUp(keyName) {
+		let now = performance.now();
+		let lastKeyName = [...horizontalKey].at(-1) ?? null;
+		if (keyName == lastKeyName) horizontalDasArrMove(keyName, now);
+		horizontalKey.delete(keyName);
+	}
+	function horizontalUpdate(now) {
+		let lastKeyName = [...horizontalKey].at(-1) ?? null;
+		if (lastKeyName !== null) horizontalDasArrMove(lastKeyName, now);
+	}
+	function softDropMove(now) {
+		if (delay.sdf == 0) {
+			for (let i = 0; i < h; i++) { mino.movey(-1); }
+		} else {
+			while (lastActionKeyTime['down'] + delay.sdf <= now) {
+				mino.movey(-1);
+				lastActionKeyTime['down'] += delay.sdf;
+			}
+		}
+	}
+	function softDropKeyDown() {
+		lastActionKeyTime['down'] = performance.now();
+		softDropHeld = true;
+		mino.movey(-1);
+	}
+	function softDropKeyUp() {
+		softDropMove(performance.now());
+		softDropHeld = false;
+	}
+	function softDropUpdate(now) { if (softDropHeld) softDropMove(now); }
+	function keyUpdate(now) {
+		horizontalUpdate(now);
+		softDropUpdate(now);
+		if (isRafActive) rafId = requestAnimationFrame(keyUpdate);
+	}
+	function start() {
+		isRafActive = true;
+		rafId = requestAnimationFrame(keyUpdate);
+	}
+	function stop() {
+		if (rafId == null) return;
+		cancelAnimationFrame(rafId);
+		rafId = null;
+		isRafActive = false;
+	}
+	return {
+		data, delay, delayName,
+		horizontalKeyDown, horizontalKeyUp,
+		softDropKeyDown, softDropKeyUp,
+		start, stop
+	};
+})();
 
 let game = {
 	set mod(name) {
@@ -822,67 +854,42 @@ let game = {
 		up(e) { }
 	},
 	load: {
-		down(e) { if (e.code == key.newgame.use) action.play(); },
+		down(e) { if (e.code == key.data.newgame.use) action.play(); },
 		up(e) { }
 	},
 	over: {
-		down(e) { if (e.code == key.newgame.use) action.tomain(); },
+		down(e) { if (e.code == key.data.newgame.use) action.tomain(); },
 		up(e) { }
 	},
 	play: {
 		down(e) {
-			function keyx(name, x) {
-				let r = { left: 'right', right: 'left' };
-				if (key[r[name]].lock == 1) {
-					clearTimeout(key[r[name]].timeout);
-					clearInterval(key[r[name]].interval);
-				}
-				mino.movex(x);
-				key[name].lock = 1;
-				key[name].timeout = setTimeout(() => {
-					mino.movex(x);
-					key[name].timeout = null;
-					key[name].interval = setInterval(() => {
-						if (delay.move.interval.data == 0) for (let i = 0; i < w; i++) { mino.movex(x); }
-						mino.movex(x);
-					}, delay.move.interval.data);
-				}, delay.move.start.data);
-			}
 			switch (e.code) {
-				case key.spinleft.use:
-				case key.spinleft2.use:
+				case key.data.spinleft.use:
+				case key.data.spinleft2.use:
 					mino.spin(-1);
 					break;
-				case key.spinright.use:
-				case key.spinright2.use:
+				case key.data.spinright.use:
+				case key.data.spinright2.use:
 					mino.spin(1);
 					break;
-				case key.spinhalf.use:
-				case key.spinhalf2.use:
+				case key.data.spinhalf.use:
+				case key.data.spinhalf2.use:
 					mino.spin(2);
 					break;
-				case key.left.use:
-					keyx('left', -1);
+				case key.data.left.use:
+					key.horizontalKeyDown('left');
 					break;
-				case key.right.use:
-					keyx('right', 1);
+				case key.data.right.use:
+					key.horizontalKeyDown('right');
 					break;
-				case key.soft.use:
-					mino.movey(-1);
-					key.soft.timeout = setTimeout(() => {
-						mino.movey(-1);
-						key.soft.timeout = null;
-						key.soft.interval = setInterval(() => {
-							if (delay.down.interval.data == 0) for (let i = 0; i < h; i++) { mino.movey(-1); }
-							mino.movey(-1);
-						}, delay.down.interval.data);
-					}, delay.down.start.data);
+				case key.data.soft.use:
+					key.softDropKeyDown();
 					break;
-				case key.hard.use:
+				case key.data.hard.use:
 					mino.harddrop();
 					break;
-				case key.hold.use:
-				case key.hold2.use:
+				case key.data.hold.use:
+				case key.data.hold2.use:
 					mino.hold();
 					break;
 				default:
@@ -891,19 +898,14 @@ let game = {
 		},
 		up(e) {
 			switch (e.code) {
-				case key.left.use:
-					key.left.lock = 0;
-					clearTimeout(key.left.timeout);
-					clearInterval(key.left.interval);
+				case key.data.left.use:
+					key.horizontalKeyUp('left');
 					break;
-				case key.right.use:
-					key.right.lock = 0;
-					clearTimeout(key.right.timeout);
-					clearInterval(key.right.interval);
+				case key.data.right.use:
+					key.horizontalKeyUp('right');
 					break;
-				case key.soft.use:
-					clearTimeout(key.soft.timeout);
-					clearInterval(key.soft.interval);
+				case key.data.soft.use:
+					key.softDropKeyUp();
 					break;
 				default:
 					break;
@@ -975,30 +977,27 @@ function createBoard(board, w, h, xyfunc) {
 	return arr;
 }
 
-function createValueSet(obj, name, x, y, low, high, unit, cb = () => { }) {
+function createValueSet(obj, key, name, cookie, x, y, low, high, unit, cb = () => { }) {
 	let g = text2svg(`<g transform="translate(${x},${y})"></g>`);
-
 	let text = text2svg(`<text x="140" y="22" fill="#222" stroke="#222" stroke-width="1">${name}</text>`);
 	g.append(text);
-
 	let vlrt = createUseAndSetId('vlrt');
 	g.append(vlrt);
-
 	let value = text2svg(`<text x="140" y="53" fill="#fff" stroke="#fff" stroke-width="1"></text>`);
 	g.append(value);
-	let valuename = name.replace(/ /g, '_') + '_value';
-	let cv = getCookie(valuename);
-	if (cv == '' || isNaN(cv)) cv = obj.data;
-	obj.data = cv * 1;
-	value.innerHTML = obj.data + ' ' + unit;
-	cb();
 
+	let valuename = cookie.replace(/ /g, '_');
+	let cv = getCookie(valuename);
+	if (cv == '' || isNaN(cv)) cv = obj[key];
+	obj[key] = cv * 1;
+	value.innerHTML = obj[key] + ' ' + unit;
+	cb();
 	let changevalue = num => {
-		obj.data += num;
-		if (obj.data < low) obj.data = low;
-		if (obj.data > high) obj.data = high;
-		value.innerHTML = obj.data + ' ' + unit;
-		setCookie(valuename, obj.data);
+		obj[key] += num;
+		if (obj[key] < low) obj[key] = low;
+		if (obj[key] > high) obj[key] = high;
+		value.innerHTML = obj[key] + ' ' + unit;
+		setCookie(valuename, obj[key]);
 		cb();
 	};
 
@@ -1017,7 +1016,6 @@ function createValueSet(obj, name, x, y, low, high, unit, cb = () => { }) {
 	let addbt = createUseAndSetId('addbt');
 	g.append(addbt);
 	addbt.onclick = () => changevalue(10);
-
 	return g;
 }
 
@@ -1089,14 +1087,12 @@ otherok.onclick = () => {
 	game.mod = 'load';
 };
 
-Object.entries(key).forEach(([n, k], i) => {
+Object.entries(key.data).forEach(([n, k], i) => {
 	let g = text2svg(`<g transform="translate(13,${i * 38 + 10})"></g>`);
 	keyset.append(g);
-
 	let text = text2svg(`<text y="22" fill="#222" stroke="#222" stroke-width="1">${k.name}</text>`);
 	g.append(text);
-
-	let rect = text2svg(`<rect x="115" y="8" rx="5" ry="5" width="140" height="25" fill="#444"/>`);
+	let rect = text2svg(`<rect x="120" y="8" rx="5" ry="5" width="135" height="25" fill="#444"/>`);
 	g.append(rect);
 	Object.defineProperty(k, 'color', { set: c => rect.setAttribute('fill', c) });
 
@@ -1104,25 +1100,26 @@ Object.entries(key).forEach(([n, k], i) => {
 	let ck = getCookie(ckn);
 	if (ck == '') ck = k.use;
 	k.use = ck;
-	let show = text2svg(`<text x="125" y="22" fill="#fff" stroke="#fff" stroke-width="1">${k.use}</text>`);
+	let show = text2svg(`<text x="130" y="22" fill="#fff" stroke="#fff" stroke-width="1">${k.use}</text>`);
 	g.append(show);
 	Object.defineProperty(k, 'show', { set: kk => show.innerHTML = kk });
 
 	g.onclick = () => {
-		Object.entries(key).forEach(([, k]) => k.color = '#444');
+		Object.entries(key.data).forEach(([, k]) => k.color = '#444');
 		k.color = '#066';
 		keytmp.ckn = ckn;
 		keytmp.obj = k;
 		game.mod = 'keyset';
 	};
 });
-Object.entries(delay).forEach(([n, d], i) => Object.entries(d).forEach(([nn, dd], j) => gameset.append(createValueSet(dd, delayname[n] + ' ' + delayname[nn], 0, (i * 2 + j) * 60, 0, 1000, 'ms'))));
-gameset.append(createValueSet(time, 'Game Time', 0, 360, 0, 60, 'min', () => time.reset()));
-gameset.append(createCheckBox(ghost, 'Open Ghost', 'openghost', 70, 250));
+
+Object.entries(key.delay).forEach(([n], i) => gameset.append(createValueSet(key.delay, n, key.delayName[n], `delay_${n}`, 0, i * 60 + 60, 0, 1000, 'ms')));
+gameset.append(createValueSet(time, 'data', 'Game Time', 'game_time', 0, 240, 0, 60, 'min', () => time.reset()));
+gameset.append(createCheckBox(ghost, 'Open Ghost', 'open_ghost', 70, 310));
 for (let i = 0; i < 4; i++) {
 	gameset.append(createCheckBox(bonus[i],
 		bonus[i].mino.map(m => minodata[m].name).join(''),
-		'spinbonus' + i, 30 + i * 60, 320,
+		'spin_bonus_' + i, 30 + i * 60, 380,
 		() => bonus[i].mino.forEach(m => minodata[m].bonus = bonus[i].open)
 	));
 }
