@@ -752,23 +752,23 @@ let key = (() => {
 	let lastActionKeyTime = { left: 0, right: 0, down: 0 };
 	let dasPass = { left: false, right: false };
 	let horizontalKey = new Set();
-	let r = { left: 'right', right: 'left' };
-	let o = { left: -1, right: 1 };
+	let inverseDir = { left: 'right', right: 'left' };
+	let dirDx = { left: -1, right: 1 };
+	let softDropHeld = false;
 	let rafId = null;
 	let isRafActive = false;
-	let softDropHeld = false;
 	function horizontalDasArrMove(keyName, now) {
 		if (!dasPass[keyName] && lastActionKeyTime[keyName] + delay.das <= now) {
-			mino.movex(o[keyName]);
+			mino.movex(dirDx[keyName]);
 			lastActionKeyTime[keyName] += delay.das;
 			dasPass[keyName] = true;
 		}
 		if (dasPass[keyName]) {
 			if (delay.arr == 0) {
-				for (let i = 0; i < w; i++) { mino.movex(o[keyName]); }
+				for (let i = 0; i < w; i++) { mino.movex(dirDx[keyName]); }
 			} else {
 				while (lastActionKeyTime[keyName] + delay.arr <= now) {
-					mino.movex(o[keyName]);
+					mino.movex(dirDx[keyName]);
 					lastActionKeyTime[keyName] += delay.arr;
 				}
 			}
@@ -776,10 +776,10 @@ let key = (() => {
 	}
 	function horizontalKeyDown(keyName) {
 		let now = lastActionKeyTime[keyName] = performance.now();
-		if (horizontalKey.has(r[keyName])) horizontalDasArrMove(r[keyName], now);
+		if (horizontalKey.has(inverseDir[keyName])) horizontalDasArrMove(inverseDir[keyName], now);
 		horizontalKey.add(keyName);
 		dasPass[keyName] = false;
-		mino.movex(o[keyName]);
+		mino.movex(dirDx[keyName]);
 	}
 	function horizontalKeyUp(keyName) {
 		let now = performance.now();
